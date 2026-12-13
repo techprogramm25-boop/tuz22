@@ -3,66 +3,99 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tuz 22</title>
+<link href="https://fonts.googleapis.com/css2?family=Lobster&family=Roboto:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}
-body{margin:0 auto;max-width:720px;min-height:100dvh;padding:12px;background:#24354d;color:#fff;font:16px system-ui,sans-serif}
-h1{color:#ffd21f;text-align:center;font-size:48px;margin:16px 0;font-weight:900}
-input,select,button{font:inherit;padding:11px;border-radius:8px;border:0;margin:3px;max-width:100%}
-button{background:#36b35a;color:#fff;font-weight:700;cursor:pointer}
-.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:8px 0}
-.box{background:#2f4563;border-radius:12px;padding:10px;margin:8px 0}
-.av{width:44px;height:44px;border-radius:50%;object-fit:cover;font-size:34px;display:inline-grid;place-items:center}
-.card{width:64px;height:96px;background:#fff;color:#111;font:700 24px Georgia,serif;padding:4px;margin:0}
+*{box-sizing:border-box;margin:0}
+body{background:#141e2b;color:#fff;font:16px Roboto,system-ui,sans-serif}
+#app{max-width:500px;margin:auto;min-height:100dvh;display:flex;flex-direction:column;background:radial-gradient(circle at 50% 30%,#46607f,#26364c)}
+button,input,select{font:inherit;border:0;border-radius:10px;padding:12px}
+button{cursor:pointer;background:linear-gradient(#4cc96a,#2b9447);color:#fff;font-weight:700;box-shadow:0 3px #1c6531}
+input,select{width:100%;background:#fff;color:#111}
+a{color:#ffd21f}
+h1,h2,.f{font-family:Lobster,cursive;font-weight:400}
+h1{font-size:64px;color:#ffd21f;text-align:center;text-shadow:0 5px #7a5200}
+.main{flex:1;padding:12px;display:flex;flex-direction:column;gap:10px}
+.box{background:#0003;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.line{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header{background:#f8f7f3;color:#333;padding:10px 14px;display:flex;gap:12px;align-items:center}
+header .av{width:88px;height:88px;border-radius:14px;font-size:56px;background:#dfe5ee}
+.money{margin-left:auto;text-align:right;color:#d32f2f;font-size:24px;line-height:1.6}
+.av{width:44px;height:44px;border-radius:50%;object-fit:cover;display:inline-grid;place-items:center;font-size:30px}
+.grid{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:2px;background:#ffffff80}
+.grid button{background:#344a67;border-radius:0;box-shadow:none;font:22px Lobster,cursive;min-height:100px}
+.grid i{display:block;font:normal 42px sans-serif}
+.grid .wide{grid-column:1/3}
+nav{display:grid;grid-template-columns:repeat(4,1fr);background:#f8f7f3;position:sticky;bottom:0}
+nav button{background:none;box-shadow:none;color:#777;font-weight:400;font-size:13px;border-radius:0}
+nav i{display:block;font:normal 36px serif}
+.seats{display:flex;justify-content:center;flex-wrap:wrap;gap:14px}
+.seat{text-align:center;font-size:12px;padding:6px;border-radius:10px;border:3px solid transparent}
+.seat.turn{border-color:#5ee27a;background:#0004}
+.seat b{background:#d32f2f;border-radius:9px;padding:0 6px}
+.table{flex:1;display:flex;align-items:center;justify-content:center;gap:26px;min-height:170px}
+.c{position:relative;width:66px;height:98px;background:#fff;color:#111;border-radius:8px;box-shadow:0 2px 8px #0008;padding:0;flex:none}
+.c small{position:absolute;top:3px;left:6px;font:700 17px/1 Georgia;text-align:center}
+.c span{font-size:36px;line-height:98px}
 .red{color:#c8102e}
-.card:disabled{opacity:.45}
-#log{height:110px;overflow:auto;font-size:14px}
-.turn{outline:3px solid #ffd21f}
+.back{background:radial-gradient(circle,#e9b949 17%,#8d1620 19%,#6b0f17);border:4px solid #fff}
+.hand{display:flex;justify-content:center;padding:18px 4px 4px}
+.hand .c{flex:0 1 70px;min-width:0;overflow:visible;text-align:left;text-indent:14px}
+.hand .c:last-child{flex-shrink:0;flex-basis:66px}
+.hand .c:disabled{filter:brightness(.65)}
+.hand .c:not(:disabled){transform:translateY(-14px)}
+#log{height:70px;overflow:auto;font-size:13px}
+#toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#000d;padding:12px 18px;border-radius:12px;z-index:9;display:none;max-width:90%}
+.fly{position:fixed;font-size:64px;z-index:8;pointer-events:none}
 </style>
-<div id="app"><h1 style="margin-top:35vh">Tuz 22</h1><p style="text-align:center">Yuklanmoqda…</p></div>
+<div id="app"><div class="main" style="justify-content:center;text-align:center"><h1>Tuz 22</h1>Yuklanmoqda…</div></div>
+<div id="toast"></div>
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const s = io(), $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const num = n => Number(n).toLocaleString('ru');
 const av = a => a.startsWith('data:') ? `<img class="av" src="${esc(a)}" alt="">` : `<span class="av">${a}</span>`;
-const BETS = [100,250,500,1000,2000,2500,3500,4000,5000,6500,7500,10000,25000,50000,100000,500000,1000000];
 const q = new URLSearchParams(location.search);
-let inv = q.get('room') ? { id: +q.get('room'), key: q.get('k') } : null, friends = null;
-let me, rooms = [], g, tab = 'open', log = [], ready = false;
+let inv = q.get('room') ? { id: +q.get('room'), key: q.get('k') } : null;
+let me, g, rooms = [], log = [], friends = null, page = 'home', ready = false, auto = false, wild = null, timer;
+const toast = t => { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(timer); timer = setTimeout(() => e.style.display = 'none', 2500); };
 setTimeout(() => { ready = true; draw(); }, 1500);
-s.on('me', d => {
-  me = d;
-  if (inv) { s.emit('join', inv); inv = null; history.replaceState(null, '', '/'); }
-  draw();
-});
+s.on('me', d => { me = d; if (inv) { s.emit('join', inv); inv = null; history.replaceState(null, '', '/'); } draw(); });
+s.on('lobby', d => { rooms = d; if (!g) draw(); });
+s.on('game', d => { g = d; wild = null; if (auto && !d.on && d.host === me.name) { auto = false; s.emit('start'); } draw(); });
+s.on('err', toast);
 s.on('online', l => { friends = l; draw(); });
 s.on('invite', d => { if (!g && confirm(d.from + ' sizni o‘yinga taklif qildi. Kirasizmi?')) s.emit('join', d); });
-const link = () => location.origin + '/?room=' + g.id + '&k=' + g.key;
-const copy = () => navigator.clipboard?.writeText(link()).then(() => alert('Havola nusxalandi'), () => prompt('Havola', link())) ?? prompt('Havola', link());
-function invitePanel() {
-  if (!friends) return `<div class="row"><button onclick="s.emit('online')">👥 Do‘stni taklif qilish</button></div>`;
-  const tg = 'https://t.me/share/url?url=' + encodeURIComponent(link()) + '&text=' + encodeURIComponent('Tuz 22 o‘yiniga kel!');
-  return `<div class="box"><b>Onlayn o‘yinchilar</b>
-  ${friends.map(n => `<div class="row">${esc(n)}<button onclick="s.emit('invite',{to:'${n}'})">Taklif qilish</button></div>`).join('') || '<p>Hozir bo‘sh o‘yinchi yo‘q.</p>'}
-  <div class="row">Ro‘yxatda yo‘qmi?<a href="${tg}" target="_blank" rel="noopener"><button>Telegram’da yuborish</button></a><button onclick="copy()">Havolani nusxalash</button><button onclick="s.emit('online')">Yangilash</button><button onclick="friends=null;draw()">Yopish</button></div></div>`;
-}
-s.on('lobby', d => { rooms = d; if (!g) draw(); });
-s.on('game', d => { g = d; draw(); });
-s.on('chat', t => { log.push(t); log = log.slice(-50); const l = $('log'); if (l) { l.innerHTML = log.map(esc).join('<br>'); l.scrollTop = 1e5; } });
-s.on('err', t => alert(t));
-s.on('disconnect', () => { me = g = null; draw(); alert('Aloqa uzildi. Qayta kiring.'); });
+s.on('disconnect', () => { me = g = null; draw(); toast('Aloqa uzildi. Qayta kiring.'); });
+s.on('chat', t => {
+  log.push(t); log = log.slice(-40);
+  const l = $('log'); if (l) { l.innerHTML = log.map(esc).join('<br>'); l.scrollTop = 1e5; }
+  const gift = t.match(/^\w+ sovg‘a yubordi: (\S+)/);
+  if (gift) {
+    const e = document.createElement('div'); e.className = 'fly'; e.textContent = gift[1]; document.body.append(e);
+    e.animate([{ left: '-70px', top: '75%', transform: 'rotate(0)' }, { left: '45%', top: '30%', transform: 'rotate(720deg)' }], { duration: 900, fill: 'forwards' });
+    setTimeout(() => e.remove(), 1800);
+  }
+});
 
-const auth = reg => s.emit('auth', { u: $('u').value.trim(), p: $('p').value, reg });
 const val = id => $(id).value;
-const create = () => s.emit('create', { name: val('rn'), pass: val('rp'), bet: val('rb'), max: val('rm') });
+const go = p => { page = p; draw(); };
+const auth = reg => s.emit('auth', { u: val('u').trim(), p: val('p'), reg });
+const logout = () => { if (confirm('Akkauntdan chiqasizmi?')) location.href = '/'; };
 const join = (id, lock) => s.emit('join', { id, pass: lock ? prompt('Xona paroli') : '' });
-const play = (i, r) => {
-  let suit;
-  if (r === 'Q') { const k = prompt('Mast tanlang: 1 ♠, 2 ♥, 3 ♦, 4 ♣'); if (!k) return; suit = '♠♥♦♣'[k - 1]; }
-  s.emit('play', { i, suit });
-};
-const leave = () => { s.emit('leave'); g = null; friends = null; log = []; draw(); };
+const create = () => s.emit('create', { name: val('rn'), pass: val('rp'), bet: val('rb'), max: val('rm') });
+function quick() {
+  const r = rooms.find(r => !r.lock && !r.on && r.n < r.max && r.bet <= me.coins);
+  if (r) return join(r.id);
+  if (me.coins < 100) return toast('Tanga yetarli emas');
+  auto = true; s.emit('create', { name: 'Tezkor o‘yin', bet: 100, max: 4 });
+}
+const play = (i, r) => { if (r === 'Q') { wild = i; draw(); } else s.emit('play', { i }); };
+const leave = () => { s.emit('leave'); g = friends = null; log = []; draw(); };
 const chat = () => { s.emit('chat', { t: val('msg') }); $('msg').value = ''; };
-const admin = () => s.emit('admin', { target: val('at'), act: val('aa'), val: val('av') });
+const admin = () => s.emit('admin', { target: val('at'), act: val('aa'), val: val('an') });
+const link = () => location.origin + '/?room=' + g.id + '&k=' + g.key;
+const copy = () => prompt('Havolani nusxalang', link());
 function upload(f) {
   const img = new Image();
   img.onload = () => {
@@ -73,34 +106,57 @@ function upload(f) {
   };
   img.src = URL.createObjectURL(f);
 }
-const card = (c, extra = '') => `<button class="card ${'♥♦'.includes(c.s) ? 'red' : ''}" ${extra}>${c.r}<br>${c.s}</button>`;
+const card = (c, extra = 'disabled') => `<button class="c ${'♥♦'.includes(c.s) ? 'red' : ''}" ${extra}><small>${c.r}<br>${c.s}</small><span>${{ J: '💂', Q: '👸', K: '🤴' }[c.r] || c.s}</span></button>`;
+const avatars = () => `<div class="line">${['🦁','🐯','🦊','🐼','🦅','🐺'].map(a => `<button onclick="s.emit('avatar',{av:'${a}'})">${a}</button>`).join('')}</div>`;
+
+function table() {
+  const mine = g.on && g.turn === me.name;
+  const tg = 'https://t.me/share/url?url=' + encodeURIComponent(link()) + '&text=' + encodeURIComponent('Tuz 22 o‘yiniga kel!');
+  const invite = g.on ? '' : !friends ? `<button onclick="s.emit('online')">👥 Do‘stni taklif qilish</button>` :
+    `<div class="box">${friends.map(n => `<div class="line">${esc(n)}<button onclick="s.emit('invite',{to:'${n}'})">Taklif</button></div>`).join('') || 'Onlayn bo‘sh o‘yinchi yo‘q.'}
+    <div class="line"><a href="${tg}" target="_blank" rel="noopener">Telegram’da yuborish</a><button onclick="copy()">Havola</button><button onclick="friends=null;draw()">Yopish</button></div></div>`;
+  return `<div class="main"><div class="line"><button onclick="leave()">← Chiqish</button><span class="f">${esc(g.name)}</span><b>💵 ${num(g.bet)}</b></div>
+  <div class="seats">${g.players.filter(p => p.name !== me.name).map(p => `<div class="seat ${g.on && p.name === g.turn ? 'turn' : ''}">${av(p.av)}<br>${esc(p.name)} <b>${p.n}</b></div>`).join('')}</div>
+  <div class="table">${g.on ? '<div class="c back"></div>' : ''}${g.top ? card(g.top) + `<div class="f" style="font-size:44px">${g.suit}${g.pen ? `<br>+${g.pen}` : ''}</div>` : '<span class="f">O‘yinchilar kutilmoqda</span>'}</div>
+  ${invite}${!g.on && g.host === me.name ? `<button onclick="s.emit('start')">▶ O‘yinni boshlash</button>` : ''}
+  ${wild !== null ? `<div class="line">Mast tanlang: ${[...'♠♥♦♣'].map(x => `<button onclick="s.emit('play',{i:wild,suit:'${x}'})">${x}</button>`).join('')}</div>` : ''}
+  <div class="hand">${g.hand.map((c, i) => card(c, mine && (g.pen ? c.r === '7' : c.r === 'Q' || c.r === g.top.r || c.s === g.suit) ? `onclick="play(${i},'${c.r}')"` : 'disabled')).join('')}</div>
+  <div class="line" style="justify-content:center">${mine ? `<b>Sizning navbatingiz</b><button onclick="s.emit('draw')">Karta olish</button>` : ''}</div>
+  <div class="line">${[['🌹',25],['☕',50],['🍫',100],['🚗',5000],['🚘 Nexia 2',1000000]].map(([x, p]) => `<button title="${p} tanga" onclick="s.emit('gift',{g:'${x}'})">${x.split(' ')[0]} <small>${num(p)}</small></button>`).join('')}</div>
+  <div class="box"><div id="log">${log.map(esc).join('<br>')}</div><div class="line" style="flex-wrap:nowrap"><input id="msg" placeholder="Xabar yozing" onkeydown="if(event.key==='Enter')chat()"><button onclick="chat()">➤</button></div></div></div>`;
+}
+
+function body() {
+  if (page === 'open' || page === 'priv') return `<h2>${page === 'open' ? 'Ochiq' : 'Xususiy'} xonalar</h2>` + (rooms.filter(r => r.lock === (page === 'priv')).map(r => `<div class="box line" style="flex-direction:row">${r.lock ? '🔒' : '🃏'} ${esc(r.name)} <b>💵 ${num(r.bet)}</b> 👤 ${r.n}/${r.max}<button onclick="join(${r.id},${r.lock})">Kirish</button></div>`).join('') || '<div class="box">Hozircha xona yo‘q.<button onclick="go(\'new\')">Xona yaratish</button></div>');
+  if (page === 'new') return `<h2>O‘yin yaratish</h2><div class="box"><input id="rn" placeholder="Xona nomi"><input id="rp" placeholder="Parol (ixtiyoriy)"><select id="rb">${[100,250,500,1000,2000,2500,3500,4000,5000,6500,7500,10000,25000,50000,100000,500000,1000000].map(b => `<option value="${b}">${num(b)} tanga</option>`).join('')}</select><select id="rm">${[2,3,4,5,6].map(n => `<option value="${n}">${n} kishi</option>`).join('')}</select><button onclick="create()">Yaratish</button></div>`;
+  if (page === 'prof') return `<h2>Profil</h2><div class="box">${avatars()}<label>Rasm yuklash <input type="file" accept="image/*" onchange="upload(this.files[0])"></label></div><button onclick="logout()" style="background:#c62828;box-shadow:0 3px #7f1515">Akkauntdan chiqish</button>`;
+  const pages = {
+    items: ['Buyumlar', avatars()],
+    awards: ['Yutuqlar', [['Birinchi g‘alaba', me.wins >= 1], ['10 ta g‘alaba', me.wins >= 10], ['75 ta g‘alaba', me.wins >= 75], ['10 000 tanga', me.coins >= 1e4], ['Millioner', me.coins >= 1e6]].map(([t, ok]) => `<div class="line">${t}<span>${ok ? '🏅' : '🔒'}</span></div>`).join('')],
+    news: ['Yangiliklar', 'Yangi dizayn chiqdi. Do‘stlarni havola orqali taklif qilish mumkin.'],
+    sponsor: ['Homiylar', '👑 Homiy bo‘lish narxi: 1 mln. Admin: <a href="https://t.me/Yusufxonpro1" target="_blank" rel="noopener">@Yusufxonpro1</a>'],
+    more: ['O‘yin qoidasi', 'Mast yoki raqami mos kartani tashlang. 7 ikkita karta oldiradi, Tuz navbatdagini o‘tkazadi, Dama mastni o‘zgartiradi. Kartasi birinchi tugagan yutadi.'],
+    admin: ['Admin panel', `<input id="at" placeholder="Username"><select id="aa"><option value="coins">Tanga qo‘shish/ayirish</option><option value="wins">G‘alaba qo‘shish</option><option value="loss">Mag‘lubiyat qo‘shish</option><option value="ban">Ban</option><option value="unban">Bandan chiqarish</option></select><input id="an" type="number" placeholder="Miqdor"><button onclick="admin()">Bajarish</button>`]
+  };
+  const [t, h] = pages[page];
+  return `<h2>${t}</h2><div class="box">${h}</div>`;
+}
 
 function draw() {
   if (!ready) return;
-  const keep = [...document.querySelectorAll('input[id],select[id]')].filter(e => e.type !== 'file').map(e => [e.id, e.value]);
-  let h = '';
-  if (!me) h = `<h1>Tuz 22</h1>${inv ? '<p style="text-align:center">Sizni o‘yinga taklif qilishdi. Avval kiring yoki akkaunt oching.</p>' : ''}<div class="box row"><input id="u" placeholder="Username" autocomplete="username"><input id="p" type="password" placeholder="Parol" autocomplete="current-password"><button onclick="auth(false)">Kirish</button><button onclick="auth(true)">Akkaunt ochish</button></div>`;
-  else if (g) {
-    const mine = g.on && g.turn === me.name;
-    h = `<div class="row"><b>${esc(g.name)}</b> 💵 ${g.bet}<button onclick="leave()">Chiqish</button></div>
-    <div class="row">${g.players.map(p => `<div class="box ${g.on && p.name === g.turn ? 'turn' : ''}">${av(p.av)}<br>${esc(p.name)} 🂠 ${p.n}</div>`).join('')}</div>
-    <div class="row">${g.top ? card(g.top) + ` Mast: <b style="font-size:32px">${g.suit}</b>` : ''}${g.pen ? ` Jarima +${g.pen}` : ''}</div>
-    <div class="row">${g.hand.map((c, i) => card(c, `onclick="play(${i},'${c.r}')" ${mine && (g.pen ? c.r === '7' : c.r === 'Q' || c.r === g.top.r || c.s === g.suit) ? '' : 'disabled'}`)).join('')}</div>
-    <div class="row">${mine ? `<button onclick="s.emit('draw')">Karta olish</button>` : ''}${!g.on && g.host === me.name ? `<button onclick="s.emit('start')">O‘yinni boshlash (bo‘sh joyga bot)</button>` : ''}</div>
-    ${g.on ? '' : invitePanel()}
-    <div class="row">${[['🌹',25],['☕',50],['🍫',100],['🚗',5000],['🚘 Nexia 2',1000000]].map(([x, p]) => `<button onclick="s.emit('gift',{g:'${x}'})">${x} ${p}</button>`).join('')}</div>
-    <div class="box"><div id="log">${log.map(esc).join('<br>')}</div><input id="msg" placeholder="Xabar" onkeydown="if(event.key==='Enter')chat()"><button onclick="chat()">Yuborish</button></div>`;
-  } else {
-    h = `<div class="box row">${av(me.av)}<b>${esc(me.name)}</b> 💵 ${me.coins} ⭐ ${me.pts} 🏆 ${me.wins} / ${me.loss}<button onclick="s.emit('daily')">Kunlik +1000</button></div>
-    <div class="row">${[['open','Ochiq'],['priv','Xususiy'],['new','O‘yin yaratish'],['prof','Profil']].map(([k, t]) => `<button onclick="tab='${k}';draw()">${t}</button>`).join('')}</div>`;
-    if (tab === 'open' || tab === 'priv') h += rooms.filter(r => r.lock === (tab === 'priv')).map(r => `<div class="box row">${r.lock ? '🔒' : ''} ${esc(r.name)} 💵 ${r.bet} 👤 ${r.n}/${r.max}<button onclick="join(${r.id},${r.lock})">Kirish</button></div>`).join('') || '<p>Hozircha xona yo‘q. “O‘yin yaratish”ni bosing.</p>';
-    if (tab === 'new') h += `<div class="box row"><input id="rn" placeholder="Xona nomi"><input id="rp" placeholder="Parol (ixtiyoriy)"><select id="rb">${BETS.map(b => `<option>${b}</option>`).join('')}</select><select id="rm">${[2,3,4,5,6].map(n => `<option value="${n}">${n} kishi</option>`).join('')}</select><button onclick="create()">Yaratish</button></div>`;
-    if (tab === 'prof') h += `<div class="box row">${['🦁','🐯','🦊','🐼','🦅','🐺'].map(a => `<button onclick="s.emit('avatar',{av:'${a}'})">${a}</button>`).join('')}<label>Rasm yuklash <input type="file" accept="image/*" onchange="upload(this.files[0])"></label></div>
-    <div class="box row">👑 Homiy bo‘lish (narxi 1 mln): <a style="color:#ffd21f" href="https://t.me/Yusufxonpro1" target="_blank" rel="noopener">@Yusufxonpro1</a></div>`;
-    if (me.admin) h += `<div class="box row"><b>Admin panel</b><input id="at" placeholder="Username"><select id="aa"><option value="coins">Tanga qo‘shish/ayirish</option><option value="wins">G‘alaba qo‘shish</option><option value="loss">Mag‘lubiyat qo‘shish</option><option value="ban">Ban</option><option value="unban">Bandan chiqarish</option></select><input id="av" type="number" placeholder="Miqdor"><button onclick="admin()">Bajarish</button></div>`;
+  const keep = [...document.querySelectorAll('input[id],select[id]')].map(e => [e.id, e.value]);
+  let h;
+  if (!me) h = `<div class="main" style="justify-content:center"><h1>Tuz 22</h1>${inv ? '<p>Sizni o‘yinga taklif qilishdi. Avval kiring.</p>' : ''}<div class="box"><input id="u" placeholder="Username" autocomplete="username"><input id="p" type="password" placeholder="Parol" autocomplete="current-password"><button onclick="auth(false)">Kirish</button><button onclick="auth(true)">Akkaunt ochish</button></div></div>`;
+  else if (g) h = table();
+  else {
+    const tile = (icon, text, act, cls = '') => `<button class="${cls}" onclick="${act}"><i>${icon}</i>${text}</button>`;
+    const soon = "toast('Tez kunda qo‘shiladi')";
+    h = `<header><div onclick="go('prof')" style="cursor:pointer;text-align:center">${av(me.av)}<br><small>${me.wins} g‘alaba</small></div><div><b>${esc(me.name)}</b><br>⭐ ${num(me.pts)}<br><button onclick="s.emit('daily')">🎁 +1000</button></div><div class="money">${num(me.coins)} 💵</div></header>` +
+      (page === 'home' ? `<div class="grid">${tile('▶', 'Tezkor o‘yin', 'quick()', 'wide')}${tile('🏆', 'Turnirlar', soon)}${tile('📢', 'Yangiliklar', "go('news')")}${tile('👥', 'Do‘stlar', soon)}${tile('🧰', 'Buyumlar', "go('items')")}${tile('👑', 'Homiylar', "go('sponsor')")}${tile('📊', 'Faxriy taxta', soon)}${tile('🏅', 'Yutuqlar', "go('awards')")}${me.admin ? tile('🛠', 'Admin', "go('admin')") : tile('🎴', 'Yana', "go('more')")}</div>` : `<div class="main">${body()}</div>`) +
+      `<nav>${[['home','♠','Profil','#1d1020'],['open','♣','Ochiq','#4fbf8b'],['priv','♥','Xususiy','#ee7b7b'],['new','♦','O‘yin yaratish','#6aa8ff']].map(([p, i, t, c]) => `<button onclick="go('${p}')" ${page === p ? 'style="color:#c62828;font-weight:700"' : ''}><i style="color:${c}">${i}</i>${t}</button>`).join('')}</nav>`;
   }
   $('app').innerHTML = h;
-  keep.forEach(([id, v]) => { if ($(id) && v) $(id).value = v; });
+  keep.forEach(([id, v]) => { if ($(id) && v && $(id).type !== 'file') $(id).value = v; });
 }
 </script>
 </html>
