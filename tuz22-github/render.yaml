@@ -3,6 +3,7 @@ services:
     name: tuz22
     runtime: node
     plan: free
+    rootDir: tuz22-github
     buildCommand: npm install
     startCommand: npm start
     envVars:
