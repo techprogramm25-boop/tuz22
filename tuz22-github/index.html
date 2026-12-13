@@ -79,6 +79,9 @@ header{border-bottom:4px solid #e9b949;border-radius:0 0 20px 20px}
 @keyframes shine{to{filter:drop-shadow(0 0 7px #ffd21f)}}
 progress{width:100%;height:12px;accent-color:#ffd21f}
 @media(prefers-reduced-motion:reduce){.ic{animation:none!important}}
+.c,.hand .c:last-child{width:72px;height:107px}
+.c svg{width:72px;height:107px;display:block}
+.hand .c:last-child{flex-basis:72px}
 </style>
 <div id="app"><div class="main" style="justify-content:center;text-align:center"><h1>Tuz 22</h1>Yuklanmoqda…</div></div>
 <div id="toast"></div>
@@ -148,7 +151,37 @@ function pop(i) {
   e.animate([{ left: '-150px', top: '75%' }, { left: 'calc(50% - 75px)', top: '30%' }], { duration: 700, fill: 'forwards', easing: 'cubic-bezier(.2,1.4,.4,1)' });
   setTimeout(() => e.remove(), 3200);
 }
-const face = c => 'JQK'.includes(c.r) ? `<div class="fc">${S(crown)}${c.r}</div>` : c.r === 'A' ? `<span>${c.s}</span>` : `<div class="pp">${`<i>${c.s}</i>`.repeat(+c.r)}</div>`;
+const COL = { '♠': '#111', '♥': '#d11f2f', '♦': '#1767c9', '♣': '#17813a' };
+const PIPS = { 6: '00 20 02 22 04 24', 7: '00 20 02 22 04 24 11', 8: '00 20 02 22 04 24 11 13', 9: '00 20 01 21 03 23 04 24 12', 10: '00 20 01 21 03 23 04 24 11 13', A: '12' };
+function face(c) {
+  const tx = (x, y, size, v) => `<text x="${x}" y="${y}" font-size="${size}" font-family="Georgia" text-anchor="middle" fill="${COL[c.s]}">${v}</text>`;
+  const corner = tx(9, 17, 17, c.r) + tx(9, 29, 13, c.s);
+  let mid;
+  if (PIPS[c.r]) mid = PIPS[c.r].split(' ').map(p => tx([22, 33, 44][p[0]], 24 + p[1] * 14 + (c.r === 'A' ? 16 : 6), c.r === 'A' ? 42 : 15, c.s)).join('');
+  else mid = '<rect x="15" y="8" width="42" height="82" rx="4" fill="#f7e3a8" stroke="#b8860b" stroke-width="2"/>' +
+    P('M18 89c0-42 36-42 36 0z', COL[c.s]) + P('M32 55l4 34 4-34z', '#f4c430') +
+    (c.r === 'Q' ? P('M23 58c-5-40 31-40 26 0z', '#6b3a17') : '') + C(36, 40, 11, '#f2c49b') + C(32, 39, 1.5, '#222') + C(40, 39, 1.5, '#222') + P('M32 45q4 3 8 0', '#b5483b') +
+    (c.r === 'K' ? P('M25 42c0 26 22 26 22 0-5 9-17 9-22 0z', '#ddd') : '') +
+    (c.r === 'J' ? P('M23 33c2-18 24-18 27-2z', COL[c.s]) + P('M45 24q12-14 12 0z', '#f4c430') : P('M24 31l-2-17 8 8 6-11 6 11 8-8-2 17z', '#e6a800'));
+  return `<svg viewBox="0 0 66 98">${mid}${corner}<g transform="rotate(180 33 49)">${corner}</g></svg>`;
+}
+let soc = { reqs: [], friends: [], top: [] }, pending = null;
+const store = { get: () => { try { return JSON.parse(localStorage.tuz22 || 'null'); } catch { return null; } }, set: v => { try { v ? localStorage.tuz22 = JSON.stringify(v) : localStorage.removeItem('tuz22'); } catch {} } };
+s.on('connect', () => { const k = store.get(); if (k) s.emit('auth', k); });
+s.on('token', store.set);
+s.on('logout', () => { store.set(null); });
+s.on('social', d => { soc = d; if (!g) draw(); });
+const addFriend = () => s.emit('friend', { to: val('fn').trim() });
+function challenge(n) {
+  pending = n;
+  s.emit('create', { name: '1 vs 1', pass: Math.random().toString(36).slice(2), bet: 100, max: 2 });
+}
+const row = (x, right) => `<div class="line">${av(x.av)}<b>${esc(x.n)}</b><span>${right}</span></div>`;
+const friendsPage = () => `<input id="fn" placeholder="Do‘stingiz username’i"><button onclick="addFriend()">Do‘st qo‘shish</button>` +
+  soc.reqs.map(n => `<div class="line">${esc(n)} so‘rov yubordi<span><button onclick="s.emit('answer',{from:'${n}',ok:1})">Qabul</button> <button onclick="s.emit('answer',{from:'${n}'})">Rad</button></span></div>`).join('') +
+  (soc.friends.map(f => row(f, f.on ? `<button onclick="challenge('${f.n}')">O‘ynash</button>` : 'oflayn')).join('') || 'Hali do‘st yo‘q.');
+const tourPage = () => (soc.tour ? `<b>${esc(soc.tour.name)}</b><span>Mukofot: ${num(soc.tour.prize)} tanga. Eng ko‘p g‘alaba qozongan oladi.</span>` + soc.tour.top.map(([n, w], i) => `<div class="line">${i + 1}. ${esc(n)}<b>${w}</b></div>`).join('') : 'Hozir turnir yo‘q.') +
+  (me.admin ? `<input id="tn" placeholder="Turnir nomi"><input id="tp" type="number" placeholder="Mukofot"><button onclick="s.emit('admin',{act:'tour',target:val('tn'),val:val('tp')})">Turnir ochish</button><button onclick="s.emit('admin',{act:'endtour'})">Yakunlash va mukofot berish</button>` : '');
 const q = new URLSearchParams(location.search);
 let inv = q.get('room') ? { id: +q.get('room'), key: q.get('k') } : null;
 let me, g, rooms = [], log = [], friends = null, page = 'home', ready = false, auto = false, wild = null, timer;
@@ -156,7 +189,7 @@ const toast = t => { const e = $('toast'); e.innerHTML = deco(esc(t)); e.style.d
 setTimeout(() => { ready = true; draw(); }, 1500);
 s.on('me', d => { me = d; if (inv) { s.emit('join', inv); inv = null; history.replaceState(null, '', '/'); } draw(); });
 s.on('lobby', d => { rooms = d; if (!g) draw(); });
-s.on('game', d => { g = d; wild = null; if (auto && !d.on && d.host === me.name && d.players.length === 2) { auto = false; s.emit('start'); } draw(); });
+s.on('game', d => { g = d; wild = null; if (pending && !d.on) { s.emit('invite', { to: pending }); pending = null; auto = true; } if (auto && !d.on && d.host === me.name && d.players.length === 2) { auto = false; s.emit('start'); } draw(); });
 s.on('err', toast);
 s.on('online', l => { friends = l; draw(); });
 s.on('invite', d => { if (!g && confirm(d.from + ' sizni o‘yinga taklif qildi. Kirasizmi?')) s.emit('join', d); });
@@ -170,9 +203,9 @@ s.on('chat', t => {
 });
 
 const val = id => $(id).value;
-const go = p => { page = p; draw(); };
+const go = p => { page = p; if (['friends', 'top', 'tour'].includes(p)) s.emit('social'); draw(); };
 const auth = reg => s.emit('auth', { u: val('u').trim(), p: val('p'), reg });
-const logout = () => { if (confirm('Akkauntdan chiqasizmi?')) location.href = '/'; };
+const logout = () => { if (confirm('Akkauntdan chiqasizmi?')) { s.emit('logout', store.get() || {}); store.set(null); setTimeout(() => location.href = '/', 300); } };
 const join = (id, lock) => s.emit('join', { id, pass: lock ? prompt('Xona paroli') : '' });
 const create = () => s.emit('create', { name: val('rn'), pass: val('rp'), bet: val('rb'), max: val('rm') });
 function quick() {
@@ -180,8 +213,7 @@ function quick() {
   if (r) return join(r.id);
   if (me.coins < 100) return toast('Tanga yetarli emas');
   auto = true; s.emit('create', { name: '1 vs 1', bet: 100, max: 2 });
-  toast('Raqib qidirilmoqda…');
-  setTimeout(() => { if (auto && g && !g.on) { auto = false; s.emit('start'); } }, 10000);
+  toast('Haqiqiy raqib kutilmoqda…');
 }
 const play = (i, r) => { if (r === 'Q') { wild = i; draw(); } else s.emit('play', { i }); };
 const leave = () => { s.emit('leave'); g = friends = tray = null; auto = false; log = []; draw(); };
@@ -199,7 +231,7 @@ function upload(f) {
   };
   img.src = URL.createObjectURL(f);
 }
-const card = (c, extra = 'disabled') => `<button class="c ${'♥♦'.includes(c.s) ? 'red' : ''}" ${extra}><small>${c.r}<br>${c.s}</small>${face(c)}</button>`;
+const card = (c, extra = 'disabled') => `<button class="c" ${extra}>${face(c)}</button>`;
 const avatars = () => `<div class="line">${AV.map((a, i) => `<button onclick="s.emit('avatar',{av:AV[${i}]})">${a}</button>`).join('')}</div>`;
 
 function table() {
@@ -211,7 +243,7 @@ function table() {
   return `<div class="main game"><div class="line"><button onclick="leave()">← Chiqish</button><span class="f">${esc(g.name)}</span><b>💵 ${num(g.bet)}</b></div>
   <div class="seats">${g.players.filter(p => p.name !== me.name).map(p => `<div class="seat ${g.on && p.name === g.turn ? 'turn' : ''}">${av(p.av)}<br>${esc(p.name)} <b>${p.n}</b></div>`).join('')}</div>
   <div class="table">${g.on ? '<div class="c back"></div>' : ''}${g.top ? card(g.top) + `<div class="f" style="font-size:44px">${g.suit}${g.pen ? `<br>+${g.pen}` : ''}</div>` : '<span class="f">O‘yinchilar kutilmoqda</span>'}</div>
-  ${invite}${!g.on && g.host === me.name ? `<button onclick="s.emit('start')">▶ O‘yinni boshlash</button>` : ''}
+  ${invite}${!g.on && g.host === me.name && (g.name !== '1 vs 1' || g.players.length === 2) ? `<button onclick="s.emit('start')">▶ O‘yinni boshlash</button>` : ''}
   ${wild !== null ? `<div class="line">Mast tanlang: ${[...'♠♥♦♣'].map(x => `<button onclick="s.emit('play',{i:wild,suit:'${x}'})">${x}</button>`).join('')}</div>` : ''}
   <div class="hand">${g.hand.map((c, i) => card(c, mine && (g.pen ? c.r === '7' : c.r === 'Q' || c.r === g.top.r || c.s === g.suit) ? `onclick="play(${i},'${c.r}')"` : 'disabled')).join('')}</div>
   <div class="line" style="justify-content:center">${mine ? `<b>Sizning navbatingiz</b><button onclick="s.emit('draw')">Karta olish</button>` : ''}</div>
@@ -227,6 +259,8 @@ function body() {
   const pages = {
     items: ['Buyumlar', avatars() + `<div class="line stk">${GIFT.map((x, i) => `<button onclick="pop(${i})">${ani(i)}</button>`).join('')}</div>`],
     awards: ['Darajalar', levels()],
+    friends: ['Do‘stlar', friendsPage()], tour: ['Turnirlar', tourPage()],
+    top: ['Faxriy taxta', soc.top.map((x, i) => row(x, `${i + 1}-o‘rin, ${x.wins} g‘alaba`)).join('')],
     news: ['Yangiliklar', 'Yangi dizayn chiqdi. Do‘stlarni havola orqali taklif qilish mumkin.'],
     sponsor: ['Homiylar', '👑 Homiy bo‘lish narxi: 1 mln. Admin: <a href="https://t.me/Yusufxonpro1" target="_blank" rel="noopener">@Yusufxonpro1</a>'],
     more: ['O‘yin qoidasi', 'Mast yoki raqami mos kartani tashlang. 7 ikkita karta oldiradi, Tuz navbatdagini o‘tkazadi, Dama mastni o‘zgartiradi. Kartasi birinchi tugagan yutadi.'],
@@ -246,7 +280,7 @@ function draw() {
     const tile = (icon, text, act, cls = '') => `<button class="${cls}" onclick="${act}"><i>${icon}</i>${text}</button>`;
     const soon = "toast('Tez kunda qo‘shiladi')";
     h = `<header><div onclick="go('prof')" style="cursor:pointer;text-align:center">${av(me.av)}<br><small>${me.wins} g‘alaba</small></div><div><b>${esc(me.name)}</b> ${badge(lvl(me.wins))}<br>⭐ ${num(me.pts)}<br><button onclick="s.emit('daily')">🎁 +1000</button></div><div class="money">${num(me.coins)} 💵</div></header>` +
-      (page === 'home' ? `<div class="grid">${tile('▶', 'Tezkor o‘yin 1 vs 1', 'quick()', 'wide')}${tile('🏆', 'Turnirlar', soon)}${tile('📢', 'Yangiliklar', "go('news')")}${tile('👥', 'Do‘stlar', soon)}${tile('🧰', 'Buyumlar', "go('items')")}${tile('👑', 'Homiylar', "go('sponsor')")}${tile('📊', 'Faxriy taxta', soon)}${tile('🏅', 'Darajalar', "go('awards')")}${me.admin ? tile('🛠', 'Admin', "go('admin')") : tile('🎴', 'Yana', "go('more')")}</div>` : `<div class="main">${body()}</div>`) +
+      (page === 'home' ? `<div class="grid">${tile('▶', 'Tezkor o‘yin 1 vs 1', 'quick()', 'wide')}${tile('🏆', 'Turnirlar', "go('tour')")}${tile('📢', 'Yangiliklar', "go('news')")}${tile('👥', 'Do‘stlar', "go('friends')")}${tile('🧰', 'Buyumlar', "go('items')")}${tile('👑', 'Homiylar', "go('sponsor')")}${tile('📊', 'Faxriy taxta', "go('top')")}${tile('🏅', 'Darajalar', "go('awards')")}${me.admin ? tile('🛠', 'Admin', "go('admin')") : tile('🎴', 'Yana', "go('more')")}</div>` : `<div class="main">${body()}</div>`) +
       `<nav>${[['home','♠','Profil','#1d1020'],['open','♣','Ochiq','#4fbf8b'],['priv','♥','Xususiy','#ee7b7b'],['new','♦','O‘yin yaratish','#6aa8ff']].map(([p, i, t, c]) => `<button onclick="go('${p}')" ${page === p ? 'style="color:#c62828;font-weight:700"' : ''}><i style="color:${c}">${i}</i>${t}</button>`).join('')}</nav>`;
   }
   $('app').innerHTML = deco(h);
