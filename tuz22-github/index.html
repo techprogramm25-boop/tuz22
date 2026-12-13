@@ -46,36 +46,127 @@ nav i{display:block;font:normal 36px serif}
 #log{height:70px;overflow:auto;font-size:13px}
 #toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#000d;padding:12px 18px;border-radius:12px;z-index:9;display:none;max-width:90%}
 .fly{position:fixed;font-size:64px;z-index:8;pointer-events:none}
+.ic{width:1.3em;height:1.3em;vertical-align:middle}
+.grid{gap:10px;padding:10px;background:none}
+.grid button{background:linear-gradient(160deg,#4a6a96,#243650);border:1px solid #ffffff30;border-radius:18px;box-shadow:0 5px 0 #16233a,inset 0 1px #fff3}
+.grid .wide{background:linear-gradient(160deg,#35b866,#146b3a)}
+.grid i .ic{width:58px;height:58px;filter:drop-shadow(0 4px 3px #0007)}
+header{border-bottom:4px solid #e9b949;border-radius:0 0 20px 20px}
+.av .ic{width:100%;height:100%}
+.game{background:radial-gradient(ellipse at 50% 45%,#1f8a5b,#0d4a35 60%,#14202f);border:8px solid #5a3219;border-radius:28px}
+.stk{flex-direction:row;flex-wrap:wrap;justify-content:center}
+.stk button{background:#fff;color:#333}
+.stk .ic{width:56px;height:56px}
+.fly .ic{width:120px;height:120px}
+.c{border:1px solid #bbb;background:linear-gradient(135deg,#fff,#eee9dc)}
+.back{background:repeating-linear-gradient(45deg,#8d1620 0 6px,#6b0f17 6px 12px);border:4px solid #fff;box-shadow:3px 3px #ddd,6px 6px #8d1620,0 8px 14px #0008}
+.pp{position:absolute;inset:12px 14px;display:grid;grid-template-columns:1fr 1fr;place-items:center;font:15px/1 serif}
+.pp i{font-style:normal}
+.fc{position:absolute;inset:14px 12px;border:2px solid #d4a017;border-radius:5px;background:#fdf0c4;display:grid;place-items:center;font:700 20px Georgia}
+.hand .c{text-indent:0}
+.an{display:inline-block}
+.an .ic{animation:1.2s ease-in-out infinite alternate}
+.a0 .ic{animation-name:sway}.a1 .ic{animation-name:hop}.a2 .ic{animation-name:beat}.a3 .ic{animation-name:drive}.a4 .ic{animation-name:boss}
+@keyframes sway{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
+@keyframes hop{from{transform:translateY(8%) scale(1.05,.95)}to{transform:translateY(-14%)}}
+@keyframes beat{from{transform:scale(.85)}to{transform:scale(1.15) rotate(6deg)}}
+@keyframes drive{from{transform:translateX(-18%) rotate(-3deg)}to{transform:translateX(18%) rotate(3deg)}}
+@keyframes boss{from{transform:scale(.9) rotate(-5deg);filter:drop-shadow(0 0 2px #ffd21f)}to{transform:scale(1.2) rotate(5deg);filter:drop-shadow(0 0 12px #ffd21f)}}
+.fly .an .ic{width:150px;height:150px}
+.grid i .ic{animation:bob 2.4s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-6px) scale(1.06)}}
+.lv .ic{width:40px;height:40px;animation:shine 1.5s infinite alternate}
+@keyframes shine{to{filter:drop-shadow(0 0 7px #ffd21f)}}
+progress{width:100%;height:12px;accent-color:#ffd21f}
+@media(prefers-reduced-motion:reduce){.ic{animation:none!important}}
 </style>
 <div id="app"><div class="main" style="justify-content:center;text-align:center"><h1>Tuz 22</h1>Yuklanmoqda…</div></div>
 <div id="toast"></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="y" x2="0" y2="1"><stop stop-color="#fff0a0"/><stop offset="1" stop-color="#d48a00"/></linearGradient>
+<linearGradient id="r" x2="0" y2="1"><stop stop-color="#ff7a6b"/><stop offset="1" stop-color="#a5101c"/></linearGradient>
+<linearGradient id="b" x2="0" y2="1"><stop stop-color="#8fd0ff"/><stop offset="1" stop-color="#1c5fc0"/></linearGradient>
+</defs></svg>
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const s = io(), $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const num = n => Number(n).toLocaleString('ru');
 const av = a => a.startsWith('data:') ? `<img class="av" src="${esc(a)}" alt="">` : `<span class="av">${a}</span>`;
+const S = b => `<svg class="ic" viewBox="0 0 48 48">${b}</svg>`;
+const P = (d, f) => `<path d="${d}" fill="${f}"/>`, C = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`, R = (x, y, w, h, f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${f}"/>`;
+const Y = 'url(#y)', D = 'url(#r)', B = 'url(#b)';
+const round = f => C(11, 14, 7, f) + C(37, 14, 7, f), sharp = f => P('M8 28L9 3l16 13zM40 28L39 3 23 16z', f);
+const animal = (fur, ears, more = '') => S(ears + C(24, 27, 16, fur) + more + '<ellipse cx="24" cy="34" rx="8" ry="6" fill="#fff5e0"/>' + C(18, 24, 2.5, '#111') + C(30, 24, 2.5, '#111') + P('M21 31h6l-3 4z', '#222'));
+const crown = P('M6 36L4 12l11 10 9-16 9 16 11-10-2 24z', Y) + R(6, 36, 36, 6, Y) + C(24, 29, 3, '#c8102e');
+const car = body => S(P('M4 32v-7l8-3 7-9h13l7 9 6 3v7z', body) + P('M20 16h5v7h-10zM28 16h4l5 7h-9z', '#dff4ff') + C(13, 33, 5, '#222') + C(36, 33, 5, '#222') + C(13, 33, 2, '#ccc') + C(36, 33, 2, '#ccc'));
+const ICON = {
+  '▶': S(C(24, 24, 22, '#fff') + P('M18 13l18 11-18 11z', '#1d8a4a')),
+  '🏆': S(P('M13 6h22v10c0 9-5 14-11 14s-11-5-11-14z', Y) + P('M13 9H5c0 9 4 13 10 13v-4c-4 0-6-3-6-5h4zM35 9h8c0 9-4 13-10 13v-4c4 0 6-3 6-5h-4z', Y) + R(21, 29, 6, 9, Y) + R(13, 37, 22, 6, '#7a4a1d')),
+  '📢': S(P('M8 18h8l20-12v34L16 28H8z', D) + R(34, 8, 6, 30, '#eee') + P('M13 28h7l4 14h-7z', '#ddd')),
+  '👥': S(C(16, 15, 8, B) + P('M3 42c0-22 26-22 26 0z', B) + C(33, 18, 7, '#55d98a') + P('M22 43c0-20 23-20 23 0z', '#55d98a')),
+  '🧰': S(P('M6 20c0-18 36-18 36 0z', '#a8622b') + R(6, 19, 36, 23, '#7c3f14') + R(6, 22, 36, 4, Y) + R(20, 19, 8, 12, Y)),
+  '👑': S(crown), '🛠': S(C(24, 24, 15, '#cbd5e1') + '<circle cx="24" cy="24" r="18" fill="none" stroke="#cbd5e1" stroke-width="7" stroke-dasharray="7 7"/>' + C(24, 24, 6, '#334155')),
+  '📊': S(R(3, 27, 13, 17, '#cbd5e1') + R(17, 18, 14, 26, Y) + R(32, 32, 13, 12, '#c9793a') + P('M24 2l3 6 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1z', Y)),
+  '🏅': S(P('M10 2h11l7 18h-10zM38 2H27l-7 18h10z', D) + C(24, 31, 14, Y) + C(24, 31, 8, '#f6b21b')),
+  '🎴': S(R(5, 5, 17, 17, Y) + R(26, 5, 17, 17, '#2fbf71') + R(5, 26, 17, 17, B) + R(26, 26, 17, 17, D)),
+  '🃏': S(R(8, 4, 26, 38, '#fff') + P('M21 12c12 11 6 19 0 13-6 6-12-2 0-13zM19 24h4l2 9h-8z', '#111')),
+  '⭐': S(P('M24 3l6 14 15 1-11 10 3 15-13-8-13 8 3-15L3 18l15-1z', Y)),
+  '💵': S(R(3, 11, 42, 26, '#3fae5a') + C(24, 24, 8, '#d9f7c9')),
+  '🎁': S(R(8, 20, 32, 23, D) + R(5, 14, 38, 8, D) + R(21, 14, 6, 29, Y) + P('M24 14C8 12 14-2 24 14 34-2 40 12 24 14z', Y)),
+  '🔒': S('<path d="M15 22v-7a9 9 0 0118 0v7" fill="none" stroke="#cbd5e1" stroke-width="5"/>' + R(9, 21, 30, 23, Y)),
+  '👤': S(C(24, 14, 10, '#cbd5e1') + P('M6 44c0-25 36-25 36 0z', '#cbd5e1')),
+  '💬': S(P('M4 8h40v26H22L11 43v-9H4z', '#fff')),
+  '🌹': S(P('M22 22h4v24h-4z', '#2f8f46') + P('M24 36C10 37 8 27 8 27s14-2 16 9z', '#2f8f46') + C(24, 16, 14, D) + '<path d="M17 14c3-9 16-6 13 3-3 7-13 2-7-3 4-2 6 2 3 3" fill="none" stroke="#ffd0d0" stroke-width="2"/>'),
+  '☕': S(P('M8 18h28v14c0 16-28 16-28 0z', '#e8edf5') + '<path d="M36 22c12-2 10 14-2 12" fill="none" stroke="#e8edf5" stroke-width="4"/><path d="M16 14c-5-6 5-6 0-12M27 14c-5-6 5-6 0-12" fill="none" stroke="#999" stroke-width="3"/><ellipse cx="22" cy="19" rx="13" ry="3" fill="#6b3a17"/>'),
+  '🍫': S(R(10, 3, 28, 42, '#6b3a17') + P('M13 7h10v8H13zM25 7h10v8H25zM13 17h10v8H13zM25 17h10v8H25z', '#8f5326') + R(8, 27, 32, 19, D) + R(8, 30, 32, 5, Y)),
+  '🚗': car(D), '🚘': car(B),
+  '🦁': animal('#f2b134', C(24, 26, 22, '#b5521b')),
+  '🐯': animal('#f59a2f', round('#d9661a'), P('M22 11h4l-2 10zM8 25l9 3-9 2zM40 25l-9 3 9 2z', '#222')),
+  '🦊': animal('#f97316', sharp('#c2410c')),
+  '🐼': animal('#f5f5f5', round('#222'), C(18, 24, 6, '#777') + C(30, 24, 6, '#777')),
+  '🦅': S(P('M5 46c0-24 38-24 38 0z', '#5b3416') + C(24, 21, 15, '#fff') + P('M22 22c17-4 19 8 11 17 0-9-5-7-11-9z', Y) + C(20, 17, 3, '#111')),
+  '🐺': animal('#9ca3af', sharp('#4b5563'))
+};
+ICON['🤖'] = S(R(9, 14, 30, 26, '#cbd5e1') + C(18, 25, 4, '#1c5fc0') + C(30, 25, 4, '#1c5fc0') + R(17, 33, 14, 3, '#334155') + R(22, 5, 4, 9, '#cbd5e1') + C(24, 6, 4, D));
+const deco = h => h.replace(new RegExp(Object.keys(ICON).join('|'), 'gu'), e => ICON[e]);
+const GIFT = [['🌹', 25], ['☕', 50], ['🍫', 100], ['🚗', 5000], ['🚘 Nexia 2', 1000000]];
+const AV = ['🦁', '🐯', '🦊', '🐼', '🦅', '🐺'];
+let tray = null;
+const LV = [0, 1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 250000, 500000, 818821];
+const lvl = w => LV.filter(n => w >= n).length;
+const badge = n => `<span class="lv">${S(P('M24 2l20 7v15c0 12-9 19-20 22C13 43 4 36 4 24V9z', ['#b97a45', '#94a3b8', Y, B, D][Math.min(4, (n - 1) / 4 | 0)]) + `<text x="24" y="31" text-anchor="middle" font-size="20" font-weight="900" fill="#fff" stroke="#0007" stroke-width=".8">${n}</text>`)}</span>`;
+function levelBox() {
+  const n = lvl(me.wins), next = LV[n];
+  return `<div class="line">${badge(n)}<b>${n}-daraja</b><span>${num(me.wins)} g‘alaba</span></div>` + (next ? `<progress value="${me.wins - LV[n - 1]}" max="${next - LV[n - 1]}"></progress><small>Keyingi darajagacha: ${num(next - me.wins)} g‘alaba</small>` : '<b>Eng yuqori daraja!</b>');
+}
+const levels = () => levelBox() + LV.map((w, i) => `<div class="line" style="opacity:${me.wins >= w ? 1 : .4}">${badge(i + 1)}<span>${num(w)} g‘alaba</span></div>`).join('');
+const ani = i => `<span class="an a${i}">${ICON[GIFT[i][0].split(' ')[0]]}</span>`;
+function pop(i) {
+  if (i < 0) return;
+  const e = document.createElement('div'); e.className = 'fly'; e.innerHTML = ani(i); document.body.append(e);
+  e.animate([{ left: '-150px', top: '75%' }, { left: 'calc(50% - 75px)', top: '30%' }], { duration: 700, fill: 'forwards', easing: 'cubic-bezier(.2,1.4,.4,1)' });
+  setTimeout(() => e.remove(), 3200);
+}
+const face = c => 'JQK'.includes(c.r) ? `<div class="fc">${S(crown)}${c.r}</div>` : c.r === 'A' ? `<span>${c.s}</span>` : `<div class="pp">${`<i>${c.s}</i>`.repeat(+c.r)}</div>`;
 const q = new URLSearchParams(location.search);
 let inv = q.get('room') ? { id: +q.get('room'), key: q.get('k') } : null;
 let me, g, rooms = [], log = [], friends = null, page = 'home', ready = false, auto = false, wild = null, timer;
-const toast = t => { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(timer); timer = setTimeout(() => e.style.display = 'none', 2500); };
+const toast = t => { const e = $('toast'); e.innerHTML = deco(esc(t)); e.style.display = 'block'; clearTimeout(timer); timer = setTimeout(() => e.style.display = 'none', 2500); };
 setTimeout(() => { ready = true; draw(); }, 1500);
 s.on('me', d => { me = d; if (inv) { s.emit('join', inv); inv = null; history.replaceState(null, '', '/'); } draw(); });
 s.on('lobby', d => { rooms = d; if (!g) draw(); });
-s.on('game', d => { g = d; wild = null; if (auto && !d.on && d.host === me.name) { auto = false; s.emit('start'); } draw(); });
+s.on('game', d => { g = d; wild = null; if (auto && !d.on && d.host === me.name && d.players.length === 2) { auto = false; s.emit('start'); } draw(); });
 s.on('err', toast);
 s.on('online', l => { friends = l; draw(); });
 s.on('invite', d => { if (!g && confirm(d.from + ' sizni o‘yinga taklif qildi. Kirasizmi?')) s.emit('join', d); });
 s.on('disconnect', () => { me = g = null; draw(); toast('Aloqa uzildi. Qayta kiring.'); });
 s.on('chat', t => {
   log.push(t); log = log.slice(-40);
-  const l = $('log'); if (l) { l.innerHTML = log.map(esc).join('<br>'); l.scrollTop = 1e5; }
+  const l = $('log'); if (l) { l.innerHTML = deco(log.map(esc).join('<br>')); l.scrollTop = 1e5; }
+  if (tray !== 'chat') toast(t);
   const gift = t.match(/^\w+ sovg‘a yubordi: (\S+)/);
-  if (gift) {
-    const e = document.createElement('div'); e.className = 'fly'; e.textContent = gift[1]; document.body.append(e);
-    e.animate([{ left: '-70px', top: '75%', transform: 'rotate(0)' }, { left: '45%', top: '30%', transform: 'rotate(720deg)' }], { duration: 900, fill: 'forwards' });
-    setTimeout(() => e.remove(), 1800);
-  }
+  if (gift) pop(GIFT.findIndex(x => x[0].split(' ')[0] === gift[1]));
 });
 
 const val = id => $(id).value;
@@ -85,13 +176,15 @@ const logout = () => { if (confirm('Akkauntdan chiqasizmi?')) location.href = '/
 const join = (id, lock) => s.emit('join', { id, pass: lock ? prompt('Xona paroli') : '' });
 const create = () => s.emit('create', { name: val('rn'), pass: val('rp'), bet: val('rb'), max: val('rm') });
 function quick() {
-  const r = rooms.find(r => !r.lock && !r.on && r.n < r.max && r.bet <= me.coins);
+  const r = rooms.find(r => !r.on && !r.lock && r.max === 2 && r.n === 1 && r.name === '1 vs 1' && r.bet <= me.coins);
   if (r) return join(r.id);
   if (me.coins < 100) return toast('Tanga yetarli emas');
-  auto = true; s.emit('create', { name: 'Tezkor o‘yin', bet: 100, max: 4 });
+  auto = true; s.emit('create', { name: '1 vs 1', bet: 100, max: 2 });
+  toast('Raqib qidirilmoqda…');
+  setTimeout(() => { if (auto && g && !g.on) { auto = false; s.emit('start'); } }, 10000);
 }
 const play = (i, r) => { if (r === 'Q') { wild = i; draw(); } else s.emit('play', { i }); };
-const leave = () => { s.emit('leave'); g = friends = null; log = []; draw(); };
+const leave = () => { s.emit('leave'); g = friends = tray = null; auto = false; log = []; draw(); };
 const chat = () => { s.emit('chat', { t: val('msg') }); $('msg').value = ''; };
 const admin = () => s.emit('admin', { target: val('at'), act: val('aa'), val: val('an') });
 const link = () => location.origin + '/?room=' + g.id + '&k=' + g.key;
@@ -106,8 +199,8 @@ function upload(f) {
   };
   img.src = URL.createObjectURL(f);
 }
-const card = (c, extra = 'disabled') => `<button class="c ${'♥♦'.includes(c.s) ? 'red' : ''}" ${extra}><small>${c.r}<br>${c.s}</small><span>${{ J: '💂', Q: '👸', K: '🤴' }[c.r] || c.s}</span></button>`;
-const avatars = () => `<div class="line">${['🦁','🐯','🦊','🐼','🦅','🐺'].map(a => `<button onclick="s.emit('avatar',{av:'${a}'})">${a}</button>`).join('')}</div>`;
+const card = (c, extra = 'disabled') => `<button class="c ${'♥♦'.includes(c.s) ? 'red' : ''}" ${extra}><small>${c.r}<br>${c.s}</small>${face(c)}</button>`;
+const avatars = () => `<div class="line">${AV.map((a, i) => `<button onclick="s.emit('avatar',{av:AV[${i}]})">${a}</button>`).join('')}</div>`;
 
 function table() {
   const mine = g.on && g.turn === me.name;
@@ -115,24 +208,25 @@ function table() {
   const invite = g.on ? '' : !friends ? `<button onclick="s.emit('online')">👥 Do‘stni taklif qilish</button>` :
     `<div class="box">${friends.map(n => `<div class="line">${esc(n)}<button onclick="s.emit('invite',{to:'${n}'})">Taklif</button></div>`).join('') || 'Onlayn bo‘sh o‘yinchi yo‘q.'}
     <div class="line"><a href="${tg}" target="_blank" rel="noopener">Telegram’da yuborish</a><button onclick="copy()">Havola</button><button onclick="friends=null;draw()">Yopish</button></div></div>`;
-  return `<div class="main"><div class="line"><button onclick="leave()">← Chiqish</button><span class="f">${esc(g.name)}</span><b>💵 ${num(g.bet)}</b></div>
+  return `<div class="main game"><div class="line"><button onclick="leave()">← Chiqish</button><span class="f">${esc(g.name)}</span><b>💵 ${num(g.bet)}</b></div>
   <div class="seats">${g.players.filter(p => p.name !== me.name).map(p => `<div class="seat ${g.on && p.name === g.turn ? 'turn' : ''}">${av(p.av)}<br>${esc(p.name)} <b>${p.n}</b></div>`).join('')}</div>
   <div class="table">${g.on ? '<div class="c back"></div>' : ''}${g.top ? card(g.top) + `<div class="f" style="font-size:44px">${g.suit}${g.pen ? `<br>+${g.pen}` : ''}</div>` : '<span class="f">O‘yinchilar kutilmoqda</span>'}</div>
   ${invite}${!g.on && g.host === me.name ? `<button onclick="s.emit('start')">▶ O‘yinni boshlash</button>` : ''}
   ${wild !== null ? `<div class="line">Mast tanlang: ${[...'♠♥♦♣'].map(x => `<button onclick="s.emit('play',{i:wild,suit:'${x}'})">${x}</button>`).join('')}</div>` : ''}
   <div class="hand">${g.hand.map((c, i) => card(c, mine && (g.pen ? c.r === '7' : c.r === 'Q' || c.r === g.top.r || c.s === g.suit) ? `onclick="play(${i},'${c.r}')"` : 'disabled')).join('')}</div>
   <div class="line" style="justify-content:center">${mine ? `<b>Sizning navbatingiz</b><button onclick="s.emit('draw')">Karta olish</button>` : ''}</div>
-  <div class="line">${[['🌹',25],['☕',50],['🍫',100],['🚗',5000],['🚘 Nexia 2',1000000]].map(([x, p]) => `<button title="${p} tanga" onclick="s.emit('gift',{g:'${x}'})">${x.split(' ')[0]} <small>${num(p)}</small></button>`).join('')}</div>
-  <div class="box"><div id="log">${log.map(esc).join('<br>')}</div><div class="line" style="flex-wrap:nowrap"><input id="msg" placeholder="Xabar yozing" onkeydown="if(event.key==='Enter')chat()"><button onclick="chat()">➤</button></div></div></div>`;
+  <div class="line"><button onclick="tray=tray==='chat'?null:'chat';draw()">💬 Chat</button><button onclick="tray=tray==='gift'?null:'gift';draw()">🎁 Stikerlar</button></div>
+  ${tray === 'gift' ? `<div class="box stk">${GIFT.map(([x, p], i) => `<button onclick="tray=null;s.emit('gift',{g:GIFT[${i}][0]});draw()">${ani(i)}<br><small>${num(p)}</small></button>`).join('')}</div>` : ''}
+  ${tray === 'chat' ? `<div class="box"><div id="log">${log.map(esc).join('<br>')}</div><div class="line" style="flex-wrap:nowrap"><input id="msg" placeholder="Xabar yozing" onkeydown="if(event.key==='Enter')chat()"><button onclick="chat()">Yuborish</button></div></div>` : ''}</div>`;
 }
 
 function body() {
   if (page === 'open' || page === 'priv') return `<h2>${page === 'open' ? 'Ochiq' : 'Xususiy'} xonalar</h2>` + (rooms.filter(r => r.lock === (page === 'priv')).map(r => `<div class="box line" style="flex-direction:row">${r.lock ? '🔒' : '🃏'} ${esc(r.name)} <b>💵 ${num(r.bet)}</b> 👤 ${r.n}/${r.max}<button onclick="join(${r.id},${r.lock})">Kirish</button></div>`).join('') || '<div class="box">Hozircha xona yo‘q.<button onclick="go(\'new\')">Xona yaratish</button></div>');
   if (page === 'new') return `<h2>O‘yin yaratish</h2><div class="box"><input id="rn" placeholder="Xona nomi"><input id="rp" placeholder="Parol (ixtiyoriy)"><select id="rb">${[100,250,500,1000,2000,2500,3500,4000,5000,6500,7500,10000,25000,50000,100000,500000,1000000].map(b => `<option value="${b}">${num(b)} tanga</option>`).join('')}</select><select id="rm">${[2,3,4,5,6].map(n => `<option value="${n}">${n} kishi</option>`).join('')}</select><button onclick="create()">Yaratish</button></div>`;
-  if (page === 'prof') return `<h2>Profil</h2><div class="box">${avatars()}<label>Rasm yuklash <input type="file" accept="image/*" onchange="upload(this.files[0])"></label></div><button onclick="logout()" style="background:#c62828;box-shadow:0 3px #7f1515">Akkauntdan chiqish</button>`;
+  if (page === 'prof') return `<h2>Profil</h2><div class="box">${levelBox()}</div><div class="box">${avatars()}<label>Rasm yuklash <input type="file" accept="image/*" onchange="upload(this.files[0])"></label></div><button onclick="logout()" style="background:#c62828;box-shadow:0 3px #7f1515">Akkauntdan chiqish</button>`;
   const pages = {
-    items: ['Buyumlar', avatars()],
-    awards: ['Yutuqlar', [['Birinchi g‘alaba', me.wins >= 1], ['10 ta g‘alaba', me.wins >= 10], ['75 ta g‘alaba', me.wins >= 75], ['10 000 tanga', me.coins >= 1e4], ['Millioner', me.coins >= 1e6]].map(([t, ok]) => `<div class="line">${t}<span>${ok ? '🏅' : '🔒'}</span></div>`).join('')],
+    items: ['Buyumlar', avatars() + `<div class="line stk">${GIFT.map((x, i) => `<button onclick="pop(${i})">${ani(i)}</button>`).join('')}</div>`],
+    awards: ['Darajalar', levels()],
     news: ['Yangiliklar', 'Yangi dizayn chiqdi. Do‘stlarni havola orqali taklif qilish mumkin.'],
     sponsor: ['Homiylar', '👑 Homiy bo‘lish narxi: 1 mln. Admin: <a href="https://t.me/Yusufxonpro1" target="_blank" rel="noopener">@Yusufxonpro1</a>'],
     more: ['O‘yin qoidasi', 'Mast yoki raqami mos kartani tashlang. 7 ikkita karta oldiradi, Tuz navbatdagini o‘tkazadi, Dama mastni o‘zgartiradi. Kartasi birinchi tugagan yutadi.'],
@@ -151,11 +245,11 @@ function draw() {
   else {
     const tile = (icon, text, act, cls = '') => `<button class="${cls}" onclick="${act}"><i>${icon}</i>${text}</button>`;
     const soon = "toast('Tez kunda qo‘shiladi')";
-    h = `<header><div onclick="go('prof')" style="cursor:pointer;text-align:center">${av(me.av)}<br><small>${me.wins} g‘alaba</small></div><div><b>${esc(me.name)}</b><br>⭐ ${num(me.pts)}<br><button onclick="s.emit('daily')">🎁 +1000</button></div><div class="money">${num(me.coins)} 💵</div></header>` +
-      (page === 'home' ? `<div class="grid">${tile('▶', 'Tezkor o‘yin', 'quick()', 'wide')}${tile('🏆', 'Turnirlar', soon)}${tile('📢', 'Yangiliklar', "go('news')")}${tile('👥', 'Do‘stlar', soon)}${tile('🧰', 'Buyumlar', "go('items')")}${tile('👑', 'Homiylar', "go('sponsor')")}${tile('📊', 'Faxriy taxta', soon)}${tile('🏅', 'Yutuqlar', "go('awards')")}${me.admin ? tile('🛠', 'Admin', "go('admin')") : tile('🎴', 'Yana', "go('more')")}</div>` : `<div class="main">${body()}</div>`) +
+    h = `<header><div onclick="go('prof')" style="cursor:pointer;text-align:center">${av(me.av)}<br><small>${me.wins} g‘alaba</small></div><div><b>${esc(me.name)}</b> ${badge(lvl(me.wins))}<br>⭐ ${num(me.pts)}<br><button onclick="s.emit('daily')">🎁 +1000</button></div><div class="money">${num(me.coins)} 💵</div></header>` +
+      (page === 'home' ? `<div class="grid">${tile('▶', 'Tezkor o‘yin 1 vs 1', 'quick()', 'wide')}${tile('🏆', 'Turnirlar', soon)}${tile('📢', 'Yangiliklar', "go('news')")}${tile('👥', 'Do‘stlar', soon)}${tile('🧰', 'Buyumlar', "go('items')")}${tile('👑', 'Homiylar', "go('sponsor')")}${tile('📊', 'Faxriy taxta', soon)}${tile('🏅', 'Darajalar', "go('awards')")}${me.admin ? tile('🛠', 'Admin', "go('admin')") : tile('🎴', 'Yana', "go('more')")}</div>` : `<div class="main">${body()}</div>`) +
       `<nav>${[['home','♠','Profil','#1d1020'],['open','♣','Ochiq','#4fbf8b'],['priv','♥','Xususiy','#ee7b7b'],['new','♦','O‘yin yaratish','#6aa8ff']].map(([p, i, t, c]) => `<button onclick="go('${p}')" ${page === p ? 'style="color:#c62828;font-weight:700"' : ''}><i style="color:${c}">${i}</i>${t}</button>`).join('')}</nav>`;
   }
-  $('app').innerHTML = h;
+  $('app').innerHTML = deco(h);
   keep.forEach(([id, v]) => { if ($(id) && v && $(id).type !== 'file') $(id).value = v; });
 }
 </script>
