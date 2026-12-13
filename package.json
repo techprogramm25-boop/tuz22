@@ -1,0 +1,8 @@
+{
+  "name": "tuz22-root",
+  "version": "1.0.0",
+  "scripts": {
+    "postinstall": "cd tuz22-github && npm install",
+    "start": "node tuz22-github/server.js"
+  }
+}
