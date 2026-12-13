@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: tuz22
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: ADMIN_PAROL
+        sync: false
