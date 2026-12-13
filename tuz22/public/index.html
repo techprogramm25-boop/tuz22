@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="uz">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tuz 22</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:720px;min-height:100dvh;padding:12px;background:#24354d;color:#fff;font:16px system-ui,sans-serif}
+h1{color:#ffd21f;text-align:center;font-size:48px;margin:16px 0;font-weight:900}
+input,select,button{font:inherit;padding:11px;border-radius:8px;border:0;margin:3px;max-width:100%}
+button{background:#36b35a;color:#fff;font-weight:700;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;margin:8px 0}
+.box{background:#2f4563;border-radius:12px;padding:10px;margin:8px 0}
+.av{width:44px;height:44px;border-radius:50%;object-fit:cover;font-size:34px;display:inline-grid;place-items:center}
+.card{width:64px;height:96px;background:#fff;color:#111;font:700 24px Georgia,serif;padding:4px;margin:0}
+.red{color:#c8102e}
+.card:disabled{opacity:.45}
+#log{height:110px;overflow:auto;font-size:14px}
+.turn{outline:3px solid #ffd21f}
+</style>
+<div id="app"><h1 style="margin-top:35vh">Tuz 22</h1><p style="text-align:center">Yuklanmoqda…</p></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const s = io(), $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const av = a => a.startsWith('data:') ? `<img class="av" src="${esc(a)}" alt="">` : `<span class="av">${a}</span>`;
+const BETS = [100,250,500,1000,2000,2500,3500,4000,5000,6500,7500,10000,25000,50000,100000,500000,1000000];
+let me, rooms = [], g, tab = 'open', log = [], ready = false;
+setTimeout(() => { ready = true; draw(); }, 1500);
+s.on('me', d => { me = d; draw(); });
+s.on('lobby', d => { rooms = d; if (!g) draw(); });
+s.on('game', d => { g = d; draw(); });
+s.on('chat', t => { log.push(t); log = log.slice(-50); const l = $('log'); if (l) { l.innerHTML = log.map(esc).join('<br>'); l.scrollTop = 1e5; } });
+s.on('err', t => alert(t));
+s.on('disconnect', () => { me = g = null; draw(); alert('Aloqa uzildi. Qayta kiring.'); });
+
+const auth = reg => s.emit('auth', { u: $('u').value.trim(), p: $('p').value, reg });
+const val = id => $(id).value;
+const create = () => s.emit('create', { name: val('rn'), pass: val('rp'), bet: val('rb'), max: val('rm') });
+const join = (id, lock) => s.emit('join', { id, pass: lock ? prompt('Xona paroli') : '' });
+const play = (i, r) => {
+  let suit;
+  if (r === 'Q') { const k = prompt('Mast tanlang: 1 ♠, 2 ♥, 3 ♦, 4 ♣'); if (!k) return; suit = '♠♥♦♣'[k - 1]; }
+  s.emit('play', { i, suit });
+};
+const leave = () => { s.emit('leave'); g = null; log = []; draw(); };
+const chat = () => { s.emit('chat', { t: val('msg') }); $('msg').value = ''; };
+const admin = () => s.emit('admin', { target: val('at'), act: val('aa'), val: val('av') });
+function upload(f) {
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'), m = Math.min(img.width, img.height);
+    c.width = c.height = 128;
+    c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 128, 128);
+    s.emit('avatar', { av: c.toDataURL('image/jpeg', .8) });
+  };
+  img.src = URL.createObjectURL(f);
+}
+const card = (c, extra = '') => `<button class="card ${'♥♦'.includes(c.s) ? 'red' : ''}" ${extra}>${c.r}<br>${c.s}</button>`;
+
+function draw() {
+  if (!ready) return;
+  const keep = [...document.querySelectorAll('input[id],select[id]')].filter(e => e.type !== 'file').map(e => [e.id, e.value]);
+  let h = '';
+  if (!me) h = `<h1>Tuz 22</h1><div class="box row"><input id="u" placeholder="Username" autocomplete="username"><input id="p" type="password" placeholder="Parol" autocomplete="current-password"><button onclick="auth(false)">Kirish</button><button onclick="auth(true)">Akkaunt ochish</button></div>`;
+  else if (g) {
+    const mine = g.on && g.turn === me.name;
+    h = `<div class="row"><b>${esc(g.name)}</b> 💵 ${g.bet}<button onclick="leave()">Chiqish</button></div>
+    <div class="row">${g.players.map(p => `<div class="box ${g.on && p.name === g.turn ? 'turn' : ''}">${av(p.av)}<br>${esc(p.name)} 🂠 ${p.n}</div>`).join('')}</div>
+    <div class="row">${g.top ? card(g.top) + ` Mast: <b style="font-size:32px">${g.suit}</b>` : ''}${g.pen ? ` Jarima +${g.pen}` : ''}</div>
+    <div class="row">${g.hand.map((c, i) => card(c, `onclick="play(${i},'${c.r}')" ${mine && (g.pen ? c.r === '7' : c.r === 'Q' || c.r === g.top.r || c.s === g.suit) ? '' : 'disabled'}`)).join('')}</div>
+    <div class="row">${mine ? `<button onclick="s.emit('draw')">Karta olish</button>` : ''}${!g.on && g.host === me.name ? `<button onclick="s.emit('start')">O‘yinni boshlash (bo‘sh joyga bot)</button>` : ''}</div>
+    <div class="row">${[['🌹',25],['☕',50],['🍫',100],['🚗',5000],['🚘 Nexia 2',1000000]].map(([x, p]) => `<button onclick="s.emit('gift',{g:'${x}'})">${x} ${p}</button>`).join('')}</div>
+    <div class="box"><div id="log">${log.map(esc).join('<br>')}</div><input id="msg" placeholder="Xabar" onkeydown="if(event.key==='Enter')chat()"><button onclick="chat()">Yuborish</button></div>`;
+  } else {
+    h = `<div class="box row">${av(me.av)}<b>${esc(me.name)}</b> 💵 ${me.coins} ⭐ ${me.pts} 🏆 ${me.wins} / ${me.loss}<button onclick="s.emit('daily')">Kunlik +1000</button></div>
+    <div class="row">${[['open','Ochiq'],['priv','Xususiy'],['new','O‘yin yaratish'],['prof','Profil']].map(([k, t]) => `<button onclick="tab='${k}';draw()">${t}</button>`).join('')}</div>`;
+    if (tab === 'open' || tab === 'priv') h += rooms.filter(r => r.lock === (tab === 'priv')).map(r => `<div class="box row">${r.lock ? '🔒' : ''} ${esc(r.name)} 💵 ${r.bet} 👤 ${r.n}/${r.max}<button onclick="join(${r.id},${r.lock})">Kirish</button></div>`).join('') || '<p>Hozircha xona yo‘q. “O‘yin yaratish”ni bosing.</p>';
+    if (tab === 'new') h += `<div class="box row"><input id="rn" placeholder="Xona nomi"><input id="rp" placeholder="Parol (ixtiyoriy)"><select id="rb">${BETS.map(b => `<option>${b}</option>`).join('')}</select><select id="rm">${[2,3,4,5,6].map(n => `<option value="${n}">${n} kishi</option>`).join('')}</select><button onclick="create()">Yaratish</button></div>`;
+    if (tab === 'prof') h += `<div class="box row">${['🦁','🐯','🦊','🐼','🦅','🐺'].map(a => `<button onclick="s.emit('avatar',{av:'${a}'})">${a}</button>`).join('')}<label>Rasm yuklash <input type="file" accept="image/*" onchange="upload(this.files[0])"></label></div>
+    <div class="box row">👑 Homiy bo‘lish (narxi 1 mln): <a style="color:#ffd21f" href="https://t.me/Yusufxonpro1" target="_blank" rel="noopener">@Yusufxonpro1</a></div>`;
+    if (me.admin) h += `<div class="box row"><b>Admin panel</b><input id="at" placeholder="Username"><select id="aa"><option value="coins">Tanga qo‘shish/ayirish</option><option value="wins">G‘alaba qo‘shish</option><option value="loss">Mag‘lubiyat qo‘shish</option><option value="ban">Ban</option><option value="unban">Bandan chiqarish</option></select><input id="av" type="number" placeholder="Miqdor"><button onclick="admin()">Bajarish</button></div>`;
+  }
+  $('app').innerHTML = h;
+  keep.forEach(([id, v]) => { if ($(id) && v) $(id).value = v; });
+}
+</script>
+</html>
