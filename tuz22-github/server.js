@@ -8,7 +8,15 @@ const BETS = [100,250,500,1000,2000,2500,3500,4000,5000,6500,7500,10000,25000,50
 const AVS = ['🦁','🐯','🦊','🐼','🦅','🐺'];
 const GIFTS = { '🌹':25, '☕':50, '🍫':100, '🚗':5000, '🚘 Nexia 2':1000000 };
 const users = fs.existsSync(DB) ? JSON.parse(fs.readFileSync(DB)) : {};
-const save = () => fs.writeFileSync(DB, JSON.stringify(users));
+// Upstash sozlangan bo'lsa, akkauntlar bazada saqlanadi
+const UU = process.env.UPSTASH_REDIS_REST_URL, UT = process.env.UPSTASH_REDIS_REST_TOKEN;
+const redis = c => fetch(UU, { method: 'POST', headers: { Authorization: 'Bearer ' + UT }, body: JSON.stringify(c) }).then(r => r.json()).then(j => { if (j.error) throw new Error(j.error); return j.result; });
+let timer;
+const save = () => {
+  fs.writeFileSync(DB, JSON.stringify(users));
+  if (UU) { clearTimeout(timer); timer = setTimeout(() => redis(['SET', 'tuz22', JSON.stringify(users)]).catch(console.error), 1500); }
+};
+const sha = x => crypto.createHash('sha256').update(String(x)).digest('hex');
 const hash = (p, s) => crypto.scryptSync(p, s, 32).toString('hex');
 const has = n => Object.prototype.hasOwnProperty.call(users, n);
 function create(n, p) {
@@ -17,13 +25,18 @@ function create(n, p) {
 }
 // Admin paroli kodda yozilmaydi, faqat serverda ADMIN_PAROL orqali beriladi
 const AP = process.env.ADMIN_PAROL;
-if (AP) { if (!has(ADMIN)) create(ADMIN, AP); else users[ADMIN].h = hash(AP, users[ADMIN].s); save(); }
+function setAdmin() {
+  if (!AP) return;
+  if (!has(ADMIN)) create(ADMIN, AP);
+  else if (hash(AP, users[ADMIN].s) !== users[ADMIN].h) { users[ADMIN].h = hash(AP, users[ADMIN].s); users[ADMIN].tk = []; }
+  save();
+}
 
 const rooms = {}, online = {};
 let nextId = 1;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const deckNew = () => shuffle([...'♠♥♦♣'].flatMap(s => ['6','7','8','9','10','J','Q','K','A'].map(r => ({ r, s }))));
-const me = n => { const { s, h, day, ...u } = users[n]; return { name: n, admin: n === ADMIN, ...u }; };
+const me = n => { const { s, h, day, tk, friends, reqs, ...u } = users[n]; return { name: n, admin: n === ADMIN, ...u }; };
 const push = n => online[n] && online[n].emit('me', me(n));
 const lobby = () => io.emit('lobby', Object.values(rooms).map(r => ({ id: r.id, name: r.name, lock: !!r.pass, bet: r.bet, max: r.max, n: r.players.length, on: r.on })));
 const say = (r, t) => io.to('r' + r.id).emit('chat', t);
@@ -71,6 +84,8 @@ function finish(r, w) {
     if (p === w) { u.coins += r.bet * r.players.length; u.wins++; u.pts += 200; } else { u.loss++; u.pts += 18; }
     push(p.name);
   });
+  const T = users._tour;
+  if (T && !w.bot) T.score[w.name] = (T.score[w.name] || 0) + 1;
   save(); say(r, '🏆 G‘olib: ' + w.name);
   r.players = r.players.filter(p => !p.bot);
   r.players.forEach(p => p.hand = []);
@@ -81,6 +96,7 @@ function leave(n) {
     const i = r.players.findIndex(p => p.name === n);
     if (i < 0) continue;
     online[n]?.leave('r' + r.id);
+    if (r.on && r.name === '1 vs 1') finish(r, r.players[1 - i]); // chiqib ketgan yutqazadi
     if (r.on) { // o'yin davomida chiqsa o'rniga bot o'tadi
       const p = r.players[i];
       users[n].loss++; save();
@@ -100,12 +116,14 @@ io.on('connection', sock => {
   const err = t => sock.emit('err', t);
   const room = () => Object.values(rooms).find(r => r.players.some(p => p.name === name));
 
-  on('auth', ({ u, p, reg }) => {
+  on('auth', ({ u, p, reg, tk }) => {
     if (Date.now() - last < 1000) return err('Biroz kuting');
     last = Date.now();
     u = String(u); p = String(p);
-    if (!/^[a-z]\w{2,15}$/i.test(u) || p.length < 6 || p.length > 50) return err('Username 3–16 belgi, parol kamida 6 belgi');
-    if (reg) {
+    if (tk) {
+      if (!has(u) || !(users[u].tk || []).includes(sha(tk))) return sock.emit('logout');
+    } else if (!/^[a-z]\w{2,15}$/i.test(u) || p.length < 6 || p.length > 50) return err('Username 3–16 belgi, parol kamida 6 belgi');
+    else if (reg) {
       if (u.toLowerCase() === ADMIN.toLowerCase() || Object.keys(users).some(k => k.toLowerCase() === u.toLowerCase())) return err('Bu username band');
       create(u, p); save();
     } else if (!has(u) || hash(p, users[u].s) !== users[u].h) return err('Username yoki parol xato');
@@ -113,7 +131,39 @@ io.on('connection', sock => {
     if (name && name !== u) { leave(name); delete online[name]; }
     if (online[u] && online[u] !== sock) { leave(u); online[u].disconnect(); }
     name = u; online[u] = sock;
+    if (!tk) {
+      const k = crypto.randomBytes(24).toString('hex');
+      users[u].tk = [...(users[u].tk || []), sha(k)].slice(-5); save();
+      sock.emit('token', { u, tk: k });
+    }
     push(u); lobby();
+  });
+  on('logout', ({ tk }) => { users[name].tk = (users[name].tk || []).filter(x => x !== sha(tk)); save(); leave(name); delete online[name]; name = null; });
+  const social = n => {
+    if (!online[n]) return;
+    const u = users[n], T = users._tour;
+    online[n].emit('social', {
+      reqs: u.reqs || [],
+      friends: (u.friends || []).map(f => ({ n: f, on: !!online[f], av: users[f].av })),
+      top: Object.keys(users).filter(k => k[0] !== '_').sort((a, b) => users[b].wins - users[a].wins).slice(0, 20).map(k => ({ n: k, wins: users[k].wins, av: users[k].av })),
+      tour: T && { name: T.name, prize: T.prize, top: Object.entries(T.score).sort((a, b) => b[1] - a[1]).slice(0, 10) }
+    });
+  };
+  const befriend = (a, b) => {
+    for (const [x, y] of [[a, b], [b, a]]) { users[x].friends = [...new Set([...(users[x].friends || []), y])]; users[x].reqs = (users[x].reqs || []).filter(z => z !== y); }
+  };
+  on('social', () => social(name));
+  on('friend', ({ to }) => {
+    if (!has(to) || to[0] === '_' || to === name) return err('Bunday foydalanuvchi yo‘q');
+    if ((users[name].friends || []).includes(to)) return err('U allaqachon do‘stingiz');
+    if ((users[name].reqs || []).includes(to)) befriend(name, to);
+    else { users[to].reqs = [...new Set([...(users[to].reqs || []), name])]; online[to]?.emit('err', name + ' do‘stlik so‘rovi yubordi'); }
+    save(); err('Bajarildi ✔'); social(name); social(to);
+  });
+  on('answer', ({ from, ok }) => {
+    if (!(users[name].reqs || []).includes(from)) return;
+    if (ok) befriend(name, from); else users[name].reqs = users[name].reqs.filter(x => x !== from);
+    save(); social(name); social(from);
   });
   on('daily', () => {
     const u = users[name], d = new Date().toDateString();
@@ -152,7 +202,7 @@ io.on('connection', sock => {
   on('leave', () => leave(name));
   on('start', () => {
     const r = room();
-    if (!r || r.on || r.host !== name) return;
+    if (!r || r.on || r.host !== name || (r.name === '1 vs 1' && r.players.length < 2)) return;
     if (r.players.some(p => users[p.name].coins < r.bet)) return err('Kimdadir tanga yetmaydi');
     r.players.forEach(p => { users[p.name].coins -= r.bet; push(p.name); });
     save();
@@ -174,7 +224,13 @@ io.on('connection', sock => {
   });
   on('admin', ({ target, act, val }) => {
     if (name !== ADMIN) return;
-    if (!has(target)) return err('Bunday foydalanuvchi yo‘q');
+    if (act === 'tour') { users._tour = { name: String(target).slice(0, 30), prize: Math.max(0, Math.trunc(+val) || 0), score: {} }; save(); return social(name); }
+    if (act === 'endtour' && users._tour) {
+      const w = Object.entries(users._tour.score).sort((a, b) => b[1] - a[1])[0];
+      if (w) { users[w[0]].coins += users._tour.prize; push(w[0]); }
+      delete users._tour; save(); err(w ? 'G‘olib: ' + w[0] : 'G‘olib yo‘q'); return social(name);
+    }
+    if (!has(target) || target[0] === '_') return err('Bunday foydalanuvchi yo‘q');
     const u = users[target], v = Math.trunc(+val) || 0;
     if (['coins', 'wins', 'loss'].includes(act)) u[act] = Math.max(0, u[act] + v);
     if (act === 'ban' && target !== ADMIN) { u.ban = true; leave(target); online[target]?.disconnect(); }
@@ -183,4 +239,8 @@ io.on('connection', sock => {
   });
   sock.on('disconnect', () => { if (name && online[name] === sock) { leave(name); delete online[name]; } });
 });
-http.listen(process.env.PORT || 3000, () => console.log('Tuz 22 ishga tushdi: http://localhost:' + (process.env.PORT || 3000)));
+(async () => {
+  if (UU) { const d = await redis(['GET', 'tuz22']); if (d) Object.assign(users, JSON.parse(d)); }
+  setAdmin();
+  http.listen(process.env.PORT || 3000, () => console.log('Tuz 22 ishga tushdi'));
+})();
