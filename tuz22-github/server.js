@@ -3,7 +3,7 @@ const app = express(), http = require('http').createServer(app);
 const io = require('socket.io')(http, { maxHttpBufferSize: 3e5 });
 app.get('/', (q, res) => res.sendFile(__dirname + '/index.html'));
 
-const ADMIN = 'Yusufxonpr', DB = __dirname + '/data.json';
+const ADMIN = 'yusufxonpro', DB = __dirname + '/data.json';
 const BETS = [100,250,500,1000,2000,2500,3500,4000,5000,6500,7500,10000,25000,50000,100000,500000,1000000];
 const AVS = ['🦁','🐯','🦊','🐼','🦅','🐺'];
 const GIFTS = { '🌹':25, '☕':50, '🍫':100, '🚗':5000, '🚘 Nexia 2':1000000 };
